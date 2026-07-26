@@ -1,0 +1,271 @@
+.app-shell {
+  min-height: 100vh;
+  padding: 24px;
+  background: linear-gradient(135deg, #07111b 0%, #0b1626 100%);
+  color: #eef5ff;
+}
+
+.app-frame {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+}
+
+.hero-card,
+.card {
+  border: 1px solid rgba(114, 178, 255, 0.2);
+  border-radius: 20px;
+  background: rgba(7, 17, 27, 0.9);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.hero-card {
+  padding: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.hero-copy h1 {
+  margin: 4px 0 8px;
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+}
+
+.hero-copy p {
+  margin: 0;
+  color: #9fb0c7;
+  max-width: 700px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: #72b2ff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+
+.hero-badge {
+  border-radius: 999px;
+  padding: 10px 14px;
+  border: 1px solid rgba(114, 178, 255, 0.25);
+  background: rgba(114, 178, 255, 0.12);
+  color: #72b2ff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.panel,
+.form-card,
+.ledger-card {
+  padding: 20px;
+}
+
+.panel-top,
+.section-heading,
+.balance-row,
+.ledger-summary,
+.funding-row,
+.meta-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel-top h2,
+.section-heading h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.helper-text {
+  margin: 8px 0 0;
+  color: #95a7bd;
+  font-size: 0.95rem;
+}
+
+.primary-btn,
+.secondary-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 600;
+  color: #04111e;
+  background: #72b2ff;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.secondary-btn {
+  background: rgba(114, 178, 255, 0.16);
+  color: #72b2ff;
+}
+
+.primary-btn:disabled,
+.secondary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.primary-btn:hover:not(:disabled),
+.secondary-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.grid-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 20px;
+}
+
+.form-stack {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  color: #b6c7dc;
+}
+
+.field input {
+  width: 100%;
+  border: 1px solid rgba(114, 178, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f3f7ff;
+  padding: 11px 12px;
+}
+
+.mono {
+  font-family: 'Courier New', Courier, monospace;
+  word-break: break-all;
+}
+
+.balance-value {
+  margin: 6px 0 0;
+  font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+  font-weight: 700;
+  color: #72b2ff;
+}
+
+.balance-status {
+  font-size: 0.9rem;
+  color: #9fb0c7;
+}
+
+.status-pill {
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+}
+
+.status-pill.success {
+  background: rgba(98, 214, 138, 0.16);
+  color: #86efac;
+}
+
+.status-pill.warning {
+  background: rgba(255, 183, 77, 0.16);
+  color: #ffd596;
+}
+
+.status-pill.error {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fda4af;
+}
+
+.error-text {
+  color: #fda4af;
+  margin: 10px 0 0;
+}
+
+.status-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.status-box.pending {
+  border: 1px solid rgba(114, 178, 255, 0.25);
+}
+
+.status-box.success {
+  border: 1px solid rgba(98, 214, 138, 0.25);
+  color: #86efac;
+}
+
+.status-box.error {
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #fda4af;
+}
+
+.status-box a {
+  color: #72b2ff;
+}
+
+.ledger-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ledger-item {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.ledger-amount {
+  text-align: right;
+  color: #72b2ff;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .grid-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 16px;
+  }
+
+  .hero-card,
+  .panel,
+  .form-card,
+  .ledger-card {
+    padding: 16px;
+  }
+
+  .panel-top,
+  .section-heading,
+  .balance-row,
+  .ledger-summary,
+  .meta-info,
+  .funding-row,
+  .ledger-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
