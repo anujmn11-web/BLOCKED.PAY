@@ -12,6 +12,7 @@ function formatBalance(balance) {
 
 export default function WalletPanel({
   publicKey,
+  walletName,
   balance,
   balanceStatus,
   onConnect,
@@ -27,15 +28,16 @@ export default function WalletPanel({
         <div className="panel-top">
           <div>
             <p className="eyebrow">Wallet</p>
-            <h2>Connect your Freighter wallet</h2>
+            <h2>Connect your wallet</h2>
           </div>
           <button className="primary-btn" onClick={onConnect} disabled={connecting}>
             {connecting ? 'Connecting…' : 'Connect Wallet'}
           </button>
         </div>
         <p className="helper-text">
-          The app targets Stellar Testnet only. Freighter must be installed and set to
-          Test Net.
+          Supports Freighter, xBull, Albedo, Lobstr, Hana, Rabet and more.
+          The app targets Stellar Testnet — make sure your chosen wallet is set
+          to <strong>Test Net</strong>.
         </p>
         {error ? <p className="error-text">{error}</p> : null}
       </section>
@@ -47,7 +49,12 @@ export default function WalletPanel({
       <div className="panel-top">
         <div>
           <p className="eyebrow">Connected wallet</p>
-          <h2 className="mono">{publicKey}</h2>
+          <div className="wallet-identity">
+            {walletName ? (
+              <span className="wallet-badge">{walletName}</span>
+            ) : null}
+            <h2 className="mono">{publicKey}</h2>
+          </div>
         </div>
         <button className="secondary-btn" onClick={onDisconnect}>
           Disconnect

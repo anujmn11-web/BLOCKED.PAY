@@ -2,14 +2,16 @@ export default function Header() {
   return (
     <header className="hero-card">
       <div className="hero-copy">
-        <p className="eyebrow">Stellar Testnet · Freighter Wallet</p>
-        <h1>Wallet Balance Checker</h1>
+        <p className="eyebrow">Stellar Testnet · Multi-Wallet dApp</p>
+        <h1>BLOCKED.PAY — Payment Tracker</h1>
         <p>
-          Connect your wallet, inspect your XLM balance, send a testnet payment, and
-          keep a local monthly spend ledger for this calendar month.
+          Connect any Stellar wallet (Freighter, xBull, Albedo, Lobstr and more),
+          check your XLM balance, send testnet payments, and watch every transfer
+          logged on-chain by the Payment Tracker Soroban contract — with a live
+          activity feed updated every five seconds.
         </p>
       </div>
-      <div className="hero-badge">Client-side dApp</div>
+      <div className="hero-badge">Level 2 dApp ✦ Soroban</div>
     </header>
   )
 }
