@@ -2,8 +2,10 @@ import {
   Asset,
   BASE_FEE,
   Horizon,
+  Memo,
   Networks,
   Operation,
+  StrKey,
   TransactionBuilder,
 } from '@stellar/stellar-sdk'
 
@@ -45,7 +47,7 @@ export async function fundWithFriendbot(publicKey) {
   return response.json()
 }
 
-export async function buildPaymentTransaction(senderPublicKey, destination, amount) {
+export async function buildPaymentTransaction(senderPublicKey, destination, amount, memo = '') {
   const sourceAccount = await server.loadAccount(senderPublicKey)
   const transactionBuilder = new TransactionBuilder(sourceAccount, {
     fee: String(BASE_FEE),
@@ -59,6 +61,10 @@ export async function buildPaymentTransaction(senderPublicKey, destination, amou
       amount: String(amount),
     })
   )
+
+  if (memo) {
+    transactionBuilder.addMemo(Memo.text(memo))
+  }
 
   const transaction = transactionBuilder.setTimeout(60).build()
   return transaction.toXDR()
@@ -75,5 +81,5 @@ export async function submitSignedTransaction(signedTxXdr) {
 }
 
 export function isValidStellarAddress(address) {
-  return typeof address === 'string' && /^G[A-Z0-9]{55}$/.test(address.trim())
+  return typeof address === 'string' && StrKey.isValidEd25519PublicKey(address.trim())
 }

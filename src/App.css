@@ -60,7 +60,8 @@
 
 .panel,
 .form-card,
-.ledger-card {
+.ledger-card,
+.activity-card {
   padding: 20px;
 }
 
@@ -185,11 +186,17 @@
   margin: 10px 0 0;
 }
 
+/* ── Transaction status boxes ─────────────────────────────────────── */
+
 .status-box {
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.05);
+}
+
+.status-box p {
+  margin: 4px 0;
 }
 
 .status-box.pending {
@@ -206,9 +213,55 @@
   color: #fda4af;
 }
 
+/* pending-timeout — amber/warning tone for long-running transactions */
+.status-box.pending-timeout {
+  border: 1px solid rgba(255, 183, 77, 0.35);
+  color: #ffd596;
+  background: rgba(255, 183, 77, 0.07);
+}
+
+.status-box.skipped {
+  border: 1px solid rgba(114, 178, 255, 0.12);
+  color: #6b7f96;
+}
+
 .status-box a {
   color: #72b2ff;
+  text-decoration: underline;
+  font-size: 0.88rem;
 }
+
+/* ── Wallet identity row (badge + address) ────────────────────────── */
+
+.wallet-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.wallet-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgba(114, 178, 255, 0.15);
+  border: 1px solid rgba(114, 178, 255, 0.3);
+  color: #72b2ff;
+  white-space: nowrap;
+}
+
+.wallet-badge::before {
+  content: '⬡';
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+
+/* ── Monthly ledger ───────────────────────────────────────────────── */
 
 .ledger-list {
   display: grid;
@@ -235,6 +288,49 @@
   font-weight: 600;
 }
 
+/* ── Activity feed ────────────────────────────────────────────────── */
+
+.activity-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.activity-item {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(114, 178, 255, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  transition: border-color 200ms ease;
+}
+
+.activity-item:hover {
+  border-color: rgba(114, 178, 255, 0.2);
+}
+
+.activity-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: #72b2ff;
+}
+
+.activity-item a {
+  flex-shrink: 0;
+  color: #72b2ff;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  text-decoration: underline;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+
 @media (max-width: 900px) {
   .grid-layout {
     grid-template-columns: 1fr;
@@ -249,7 +345,8 @@
   .hero-card,
   .panel,
   .form-card,
-  .ledger-card {
+  .ledger-card,
+  .activity-card {
     padding: 16px;
   }
 

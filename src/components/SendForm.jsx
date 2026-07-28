@@ -1,8 +1,31 @@
 import { useMemo, useState } from 'react'
+import { isValidStellarAddress } from '../lib/stellar'
 
 function shortAddress(value) {
   if (!value) return ''
-  return `${value.slice(0, 8)}…${value.slice(-4)}`
+  return `${value.slice(0, 8)}...${value.slice(-4)}`
+}
+
+function TransactionStatus({ title, state }) {
+  if (!state || state.status === 'idle') return null
+
+  const explorerLink = state.hash
+    ? `https://stellar.expert/explorer/testnet/tx/${state.hash}`
+    : ''
+
+  return (
+    <div className={`status-box ${state.status}`}>
+      <p>
+        <strong>{title}</strong>
+      </p>
+      <p>{state.message || 'Waiting for the network to respond.'}</p>
+      {state.hash ? (
+        <a href={explorerLink} target="_blank" rel="noreferrer">
+          {shortAddress(state.hash)} on Stellar Expert
+        </a>
+      ) : null}
+    </div>
+  )
 }
 
 export default function SendForm({
@@ -11,6 +34,8 @@ export default function SendForm({
   onSend,
   sending,
   txState,
+  contractTxState,
+  contractConfigured,
   balanceStatus,
 }) {
   const [destination, setDestination] = useState('')
@@ -36,9 +61,19 @@ export default function SendForm({
       return
     }
 
+    if (!isValidStellarAddress(destination.trim())) {
+      setLocalError('Please enter a valid 56-character Stellar public key starting with G.')
+      return
+    }
+
     const parsedAmount = Number(amount)
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setLocalError('Enter a valid positive amount.')
+      return
+    }
+
+    if (!/^\d+(\.\d{1,7})?$/.test(amount.trim())) {
+      setLocalError('Enter an XLM amount with no more than 7 decimal places.')
       return
     }
 
@@ -47,7 +82,7 @@ export default function SendForm({
       return
     }
 
-    await onSend(destination.trim(), String(parsedAmount), memo.trim())
+    await onSend(destination.trim(), amount.trim(), memo.trim())
   }
 
   return (
@@ -57,7 +92,11 @@ export default function SendForm({
           <p className="eyebrow">Send payment</p>
           <h2>Testnet transfer</h2>
         </div>
-        <p className="helper-text">No secret key is ever requested in the UI.</p>
+        <p className="helper-text">
+          {contractConfigured
+            ? 'Successful payments are also logged by the Payment Tracker contract.'
+            : 'The XLM payment flow works before the contract is deployed.'}
+        </p>
       </div>
 
       <form className="form-stack" onSubmit={handleSubmit}>
@@ -94,34 +133,12 @@ export default function SendForm({
         {localError ? <p className="error-text">{localError}</p> : null}
 
         <button className="primary-btn" type="submit" disabled={sending || !canSend}>
-          {sending ? 'Submitting…' : 'Send payment'}
+          {sending ? 'Submitting...' : 'Send payment'}
         </button>
       </form>
 
-      {txState.status === 'pending' ? (
-        <div className="status-box pending">
-          <p>{txState.message || 'Building and submitting your transaction…'}</p>
-        </div>
-      ) : null}
-
-      {txState.status === 'success' ? (
-        <div className="status-box success">
-          <p>Payment confirmed.</p>
-          <a
-            href={`https://stellar.expert/explorer/testnet/tx/${txState.hash}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View transaction on Stellar Expert
-          </a>
-        </div>
-      ) : null}
-
-      {txState.status === 'error' ? (
-        <div className="status-box error">
-          <p>{txState.message || 'The payment could not be completed.'}</p>
-        </div>
-      ) : null}
+      <TransactionStatus title="XLM payment" state={txState} />
+      <TransactionStatus title="Contract record" state={contractTxState} />
 
       <div className="meta-info">
         <span>Connected wallet:</span>

@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import './App.css'
+import ActivityFeed from './components/ActivityFeed'
 import Header from './components/Header'
 import MonthlyLedger from './components/MonthlyLedger'
 import SendForm from './components/SendForm'
 import WalletPanel from './components/WalletPanel'
-import { connectWallet, disconnectWallet, signTransactionXdr } from './lib/freighter'
+import {
+  fetchPaymentTrackerEvents,
+  getInitialPaymentEventLedger,
+  isPaymentTrackerConfigured,
+  recordPaymentOnChain,
+} from './lib/contract'
+import { getErrorMessage } from './lib/errors'
+import { getCurrentMonthSummary, getEntries, recordSpend } from './lib/ledger'
 import {
   NETWORK_PASSPHRASE,
   buildPaymentTransaction,
@@ -13,22 +21,31 @@ import {
   isValidStellarAddress,
   submitSignedTransaction,
 } from './lib/stellar'
-import { getCurrentMonthSummary, getEntries, recordSpend } from './lib/ledger'
+import {
+  connectWallet,
+  disconnectWallet,
+  signTransactionXdr,
+} from './lib/wallet'
 
-function formatErrorMessage(error, fallback) {
-  if (error?.response?.data?.extras?.result_codes?.operations?.length) {
-    return error.response.data.extras.result_codes.operations.join(', ')
-  }
+const PAYMENT_TRACKER_ENABLED = isPaymentTrackerConfigured()
 
-  if (error?.message) {
-    return error.message
-  }
+function mergeActivityEvents(existing, incoming) {
+  const byId = new Map()
 
-  return fallback
+  ;[...incoming, ...existing].forEach((event) => {
+    if (event?.id && !byId.has(event.id)) {
+      byId.set(event.id, event)
+    }
+  })
+
+  return Array.from(byId.values())
+    .sort((left, right) => Number(right.ledger || 0) - Number(left.ledger || 0))
+    .slice(0, 20)
 }
 
 export default function App() {
   const [publicKey, setPublicKey] = useState('')
+  const [walletName, setWalletName] = useState('')
   const [balance, setBalance] = useState('0')
   const [balanceStatus, setBalanceStatus] = useState('idle')
   const [connecting, setConnecting] = useState(false)
@@ -36,8 +53,14 @@ export default function App() {
   const [sending, setSending] = useState(false)
   const [walletMessage, setWalletMessage] = useState('')
   const [txState, setTxState] = useState({ status: 'idle' })
+  const [contractTxState, setContractTxState] = useState({ status: 'idle' })
   const [ledgerEntries, setLedgerEntries] = useState([])
   const [ledgerSummary, setLedgerSummary] = useState({ total: 0, count: 0 })
+  const [activityEvents, setActivityEvents] = useState([])
+  const [activityStatus, setActivityStatus] = useState(
+    PAYMENT_TRACKER_ENABLED ? 'idle' : 'disabled'
+  )
+  const [activityError, setActivityError] = useState('')
 
   const applyLedgerState = useCallback((key) => {
     if (!key) {
@@ -66,7 +89,58 @@ export default function App() {
     } catch (error) {
       setBalance('0')
       setBalanceStatus('error')
-      setWalletMessage(formatErrorMessage(error, 'Unable to refresh balance.'))
+      setWalletMessage(getErrorMessage(error, 'Unable to refresh balance.'))
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!PAYMENT_TRACKER_ENABLED) {
+      setActivityStatus('disabled')
+      setActivityError('')
+      setActivityEvents([])
+      return undefined
+    }
+
+    let cancelled = false
+    let timerId
+    let nextLedger
+
+    const tick = async () => {
+      if (cancelled) return
+
+      setActivityStatus((current) => (current === 'idle' ? 'loading' : 'syncing'))
+
+      try {
+        const startLedger = nextLedger ?? (await getInitialPaymentEventLedger())
+        const result = await fetchPaymentTrackerEvents(startLedger)
+
+        if (cancelled) return
+
+        nextLedger = result.nextLedger
+        if (result.events.length) {
+          setActivityEvents((events) => mergeActivityEvents(events, result.events))
+        }
+        setActivityError('')
+        setActivityStatus('ready')
+      } catch (error) {
+        if (!cancelled) {
+          setActivityError(getErrorMessage(error, 'Unable to sync contract events.'))
+          setActivityStatus('error')
+        }
+      } finally {
+        if (!cancelled) {
+          timerId = window.setTimeout(tick, 5000)
+        }
+      }
+    }
+
+    tick()
+
+    return () => {
+      cancelled = true
+      if (timerId) {
+        window.clearTimeout(timerId)
+      }
     }
   }, [])
 
@@ -85,25 +159,35 @@ export default function App() {
     setConnecting(true)
     setWalletMessage('')
     setTxState({ status: 'idle' })
+    setContractTxState({ status: 'idle' })
 
     try {
-      const address = await connectWallet()
+      const { address, walletName: selectedWalletName } = await connectWallet()
       setPublicKey(address)
+      setWalletName(selectedWalletName)
     } catch (error) {
-      setWalletMessage(formatErrorMessage(error, 'Unable to connect your wallet.'))
+      setWalletMessage(getErrorMessage(error, 'Unable to connect your wallet.'))
       setPublicKey('')
+      setWalletName('')
     } finally {
       setConnecting(false)
     }
   }
 
-  const handleDisconnect = () => {
-    disconnectWallet()
+  const handleDisconnect = async () => {
+    try {
+      await disconnectWallet()
+    } catch (error) {
+      setWalletMessage(getErrorMessage(error, 'Unable to disconnect your wallet.'))
+    }
+
     setPublicKey('')
+    setWalletName('')
     setBalance('0')
     setBalanceStatus('idle')
     setWalletMessage('')
     setTxState({ status: 'idle' })
+    setContractTxState({ status: 'idle' })
     applyLedgerState('')
   }
 
@@ -117,7 +201,7 @@ export default function App() {
       await fundWithFriendbot(publicKey)
       await refreshBalance(publicKey)
     } catch (error) {
-      setWalletMessage(formatErrorMessage(error, 'Friendbot funding failed.'))
+      setWalletMessage(getErrorMessage(error, 'Friendbot funding failed.'))
     } finally {
       setFunding(false)
     }
@@ -138,10 +222,22 @@ export default function App() {
     }
 
     setSending(true)
-    setTxState({ status: 'pending', message: 'Building, signing, and submitting the payment…' })
+    setTxState({
+      status: 'pending',
+      message: 'Building, signing, and submitting the XLM payment.',
+    })
+    setContractTxState(
+      PAYMENT_TRACKER_ENABLED
+        ? { status: 'idle' }
+        : {
+            status: 'skipped',
+            message:
+              'Payment Tracker contract is not configured. The XLM payment can still succeed.',
+          }
+    )
 
     try {
-      const xdr = await buildPaymentTransaction(publicKey, destination, amount)
+      const xdr = await buildPaymentTransaction(publicKey, destination, amount, memo)
       const signedXdr = await signTransactionXdr(xdr, NETWORK_PASSPHRASE, publicKey)
       const result = await submitSignedTransaction(signedXdr)
 
@@ -154,13 +250,50 @@ export default function App() {
       })
 
       applyLedgerState(publicKey)
-      setTxState({ status: 'success', hash: result.hash })
+      setTxState({ status: 'success', hash: result.hash, message: 'Payment confirmed.' })
       await refreshBalance(publicKey)
+
+      if (PAYMENT_TRACKER_ENABLED) {
+        setContractTxState({
+          status: 'pending',
+          message: 'Recording the payment in the on-chain Payment Tracker.',
+        })
+
+        try {
+          const contractResult = await recordPaymentOnChain({
+            from: publicKey,
+            to: destination,
+            amount,
+            memo,
+            signTransaction: signTransactionXdr,
+          })
+
+          if (contractResult.status === 'pending-timeout') {
+            setContractTxState({
+              status: 'pending-timeout',
+              hash: contractResult.hash,
+              message: contractResult.message,
+            })
+          } else {
+            setContractTxState({
+              status: 'success',
+              hash: contractResult.hash,
+              message: 'Payment recorded in the on-chain tracker.',
+            })
+          }
+        } catch (error) {
+          setContractTxState({
+            status: 'error',
+            message: getErrorMessage(error, 'The contract record could not be completed.'),
+          })
+        }
+      }
     } catch (error) {
       setTxState({
         status: 'error',
-        message: formatErrorMessage(error, 'The payment could not be completed.'),
+        message: getErrorMessage(error, 'The payment could not be completed.'),
       })
+      setContractTxState({ status: 'idle' })
     } finally {
       setSending(false)
     }
@@ -172,6 +305,7 @@ export default function App() {
         <Header />
         <WalletPanel
           publicKey={publicKey}
+          walletName={walletName}
           balance={balance}
           balanceStatus={balanceStatus}
           onConnect={handleConnect}
@@ -189,6 +323,8 @@ export default function App() {
             onSend={handleSend}
             sending={sending}
             txState={txState}
+            contractTxState={contractTxState}
+            contractConfigured={PAYMENT_TRACKER_ENABLED}
           />
           <MonthlyLedger
             publicKey={publicKey}
@@ -196,6 +332,12 @@ export default function App() {
             entries={ledgerEntries}
           />
         </div>
+        <ActivityFeed
+          configured={PAYMENT_TRACKER_ENABLED}
+          events={activityEvents}
+          status={activityStatus}
+          error={activityError}
+        />
       </div>
     </div>
   )
